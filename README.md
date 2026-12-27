@@ -12,9 +12,17 @@ Klickbarer Prototyp einer Wunschlisten-App. Reines HTML, CSS und JavaScript, kei
 
 Settings, Pages, Source «Deploy from a branch», Branch `main`, Ordner `/ (root)`. Mit dem kostenlosen GitHub-Plan muss das Repository öffentlich sein.
 
+## Gemeinsame Datenbank einschalten
+
+1. In Supabase ein Projekt anlegen und `supabase/schema.sql` im SQL Editor ausführen.
+2. Project URL und Publishable Key in `config.js` eintragen. Beide dürfen öffentlich sein.
+
+Ohne diese Werte speichert die App alles nur auf dem Gerät. Tabellen sind von aussen nicht lesbar, alles läuft über geprüfte Funktionen. Geteilte Listen löscht die Datenbank 90 Tage nach dem Fest.
+
 ## Grenzen
 
-- Daten liegen nur im Browser (`localStorage`). Reservierungen werden nicht zwischen Geräten abgeglichen.
+- Ohne Datenbank bleiben Reservierungen auf dem jeweiligen Gerät.
+- Amazon-Links: Name aus geteiltem Text oder Adresse, Foto und Preis von Hand. Es wird nichts ausgelesen.
 - Die Link-Vorschau nutzt den Dienst Microlink. Nicht jeder Shop liefert Bild oder Preis.
 - Keine Partnerlinks, kein Konto, kein Server.
 
