@@ -68,10 +68,6 @@ function amazonInfo(u,text){let x;try{x=new URL(u)}catch{return{}}const m=x.path
  if(m){clean=`https://${x.hostname}/dp/${m[2].toUpperCase()}`;if(m[1]&&!/^(gp|dp)$/.test(m[1]))try{title=decodeURIComponent(m[1]).replace(/-+/g," ").trim()}catch{}}
  const t=String(text||"").replace(/https?:\/\/\S+/g," ").replace(/\s+/g," ").trim().replace(/^(schau dir (das|dies|diesen artikel)( mal)? an|sieh dir (das|dies) an|hier ist|check out)\b[^:]*:?\s*/i,"").replace(/\s*[-–|:]\s*(amazon\.\w+.*)?$/i,"").replace(/^amazon\.\w+\s*:\s*/i,"").replace(/^["„«»“]+|["“”«»]+$/g,"").trim();
  return{title:(t.length>5?t:title).slice(0,120),url:clean}}
-/* Partnerkennung nur für amazon.de, nur in der Gästeansicht und nur, wenn sie in config.js eingeschaltet ist */
-const AFF=!!((window.WL_CONFIG||{}).affiliate&&/^[\w-]+-21$/.test(window.WL_CONFIG.amazonTag||""));
-const tagged=u=>{try{const x=new URL(u);return AFF&&/(^|\.)amazon\.de$/.test(x.hostname)}catch{return false}};
-const buyUrl=u=>{if(!tagged(u))return u;const x=new URL(u);x.searchParams.set("tag",window.WL_CONFIG.amazonTag);return x.href};
 const host=u=>{try{return new URL(u).hostname.replace(/^www\./,"")}catch{return""}};
 const money=(n,c)=>`${c==="EUR"?"€":"CHF"} ${Number(n).toFixed(2).replace(/\.00$/,".–")}`;
 const num=v=>{let t=String(v??"").replace(/[^\d.,]/g,"").replace(/[.,]$/,"");if(/[.,]\d{3}$/.test(t)&&!/^0/.test(t))t=t.replace(/[.,]/g,"");else t=t.replace(/[.,](?=.*[.,])/g,"").replace(",",".");const n=parseFloat(t);return isFinite(n)&&n>0?Math.round(n*100)/100:null};
@@ -99,7 +95,7 @@ const pic=w=>{const d=h("div",{class:"pic"});const fall=()=>d.replaceChildren(ic
 const stars=n=>h("div",{class:"stars",role:"img","aria-label":`Herzenswunsch ${n} von 3`},Array.from({length:n},()=>ic("star")));
 const wishBody=(w,buy)=>h("div",{class:"body"},h("h3",{},w.title),
  h("div",{class:"meta"},w.price?h("span",{class:"price"},(isAmazon(w.url)?"ca. ":"")+money(w.price,w.cur)):null,w.pool?h("div",{},"Zusammenlegen möglich"):null,w.note?h("div",{},w.note):null,
-  w.url&&buy?h("a",{class:"link",style:"display:inline-block",href:buyUrl(w.url),target:"_blank",rel:tagged(w.url)?"noopener sponsored":"noopener noreferrer",referrerpolicy:tagged(w.url)?"origin":null},(tagged(w.url)?"Anzeige: ":"")+(isAmazon(w.url)?"Aktuellen Preis bei Amazon prüfen":`Ansehen bei ${host(w.url)}`)):null),stars(w.stars));
+  w.url&&buy?h("a",{class:"link",style:"display:inline-block",href:w.url,target:"_blank",rel:"noopener noreferrer"},isAmazon(w.url)?"Aktuellen Preis bei Amazon prüfen":`Ansehen bei ${host(w.url)}`):null),stars(w.stars));
 const head=(l,bar,sub)=>h("header",{class:"head"},scene(l.skin),h("div",{class:"wrap"},h("div",{class:"bar"},bar),h("h1",{},l.title),h("p",{class:"count"},sub)));
 const ibtn=(i,label,f)=>h("button",{class:"iconbtn","aria-label":label,onclick:f},ic(i));
 const btn=(t,f,c="",i)=>h("button",{class:"btn "+c,onclick:f,type:"button"},i?ic(i):null,t);
@@ -216,7 +212,7 @@ function guestView(l,own){document.title=l.title;const cloudOwn=own&&l.cloud&&CL
   return h("li",{class:"wish"},pic(w),wishBody(w,true),h("div",{class:"act"},act))};
  document.getElementById("app").replaceChildren(h("main",{class:"screen","data-skin":l.skin},head(l,[own?ibtn("back","Zurück zur eigenen Ansicht",()=>go("#/liste/"+l.id)):h("span"),h("span")],days(l.date)||OCC[l.occ][0]),
   h("div",{class:"wrap"},h("p",{class:"intro"},"Such dir etwas aus. Die Reservierung bleibt geheim, andere Schenkende sehen nur, was schon vergeben ist."),l.sizes?h("p",{class:"sizes"},h("b",{},"Grössen"),l.sizes):null,
-  l.wishes.some(w=>tagged(w.url))?h("p",{class:"small meta"},"Als Amazon-Partner verdiene ich an qualifizierten Verkäufen. Mit «Anzeige» markierte Links sind Partnerlinks, für dich kostet es gleich viel."):null,h("ul",{class:"wishes"},l.wishes.map(item)),live(l)?null:h("p",{class:"note small"},cloudOwn?"Vorschau: Ob schon etwas reserviert ist, bleibt für dich geheim.":"Prototyp: Reservierungen bleiben vorerst auf diesem Gerät."),own?null:h("button",{class:"link",onclick:()=>go("#/")},"Eigene Wunschliste anlegen"))));bodySkin(l.skin)}
+  h("ul",{class:"wishes"},l.wishes.map(item)),live(l)?null:h("p",{class:"note small"},cloudOwn?"Vorschau: Ob schon etwas reserviert ist, bleibt für dich geheim.":"Prototyp: Reservierungen bleiben vorerst auf diesem Gerät."),own?null:h("button",{class:"link",onclick:()=>go("#/")},"Eigene Wunschliste anlegen"))));bodySkin(l.skin)}
 async function send(l,form,args,ok){const b=form.querySelector("button.btn.wide");if(b.disabled)return;b.disabled=true;S.myName=args.p_name;store();try{await rpc("wl_give",{p_id:l.id,p_device:device(),...args});closeSheet();await refresh(l,true);toast(ok)}catch(e){b.disabled=false;toast(e.message);if(e.code){closeSheet();refresh(l,true);toast(e.message)}}}
 let liveSig="";
 async function refresh(l,force){try{const r=await rpc("wl_get",{p_id:l.id,p_device:device()}),sig=JSON.stringify(r);if(guest!==l||!location.hash.startsWith("#/l/"))return;if(sig===liveSig&&!force)return;if(!force&&document.querySelector(".sheet"))return;liveSig=sig;Object.assign(l,clean(r.data));l.R=fromCloud(r.gifts);const y=scrollY;guestView(l,false);scrollTo(0,y)}catch(e){if(e.code==="WL_NONE"&&guest===l){guest=null;closeSheet();home();toast(e.message)}else if(force)toast(e.message)}}
