@@ -45,10 +45,12 @@ const svg=s=>{const t=document.createElement("template");t.innerHTML=s;return t.
 const ic=n=>svg(`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`);
 const scene=k=>SCENES[k]?svg(SCENES[k]):null;
 const safeUrl=u=>{try{const x=new URL(u);return/^https?:$/.test(x.protocol)?x.href:""}catch{return""}};
+// holt den Link aus geteiltem Text wie «Tagesangebot - Shop https://…»
+const findUrl=t=>{t=String(t||"").trim();const m=t.match(/https?:\/\/[^\s<>"«»]+/i);if(m)return safeUrl(m[0].replace(/[.,;:!?)\]]+$/,""));return/^(www\.)?[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}(\/\S*)?$/i.test(t)?safeUrl("https://"+t):""};
 const isAmazon=u=>{try{return/(^|\.)(amazon\.[a-z.]+|amzn\.(to|eu))$/.test(new URL(u).hostname)}catch{return false}};
 const host=u=>{try{return new URL(u).hostname.replace(/^www\./,"")}catch{return""}};
 const money=(n,c)=>`${c==="EUR"?"€":"CHF"} ${Number(n).toFixed(2).replace(/\.00$/,".–")}`;
-const num=v=>{const n=parseFloat(String(v).replace(/['’\s]/g,"").replace(",","."));return isFinite(n)&&n>0?Math.round(n*100)/100:null};
+const num=v=>{let t=String(v??"").replace(/[^\d.,]/g,"").replace(/[.,]$/,"");if(/[.,]\d{3}$/.test(t)&&!/^0/.test(t))t=t.replace(/[.,]/g,"");else t=t.replace(/[.,](?=.*[.,])/g,"").replace(",",".");const n=parseFloat(t);return isFinite(n)&&n>0?Math.round(n*100)/100:null};
 function days(d){if(!d)return"";const n=Math.round((new Date(d+"T00:00")-new Date(new Date().toDateString()))/864e5);return n>1?`noch ${n} Tage`:n===1?"morgen":n===0?"heute!":"schon gefeiert"}
 let tt;function toast(m){const t=document.getElementById("toast");t.textContent=m;t.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("on"),3200)}
 const bodySkin=s=>{document.body.style.background=s==="all"?"#141033":getComputedStyle(document.querySelector(".screen")).backgroundColor};
@@ -117,12 +119,19 @@ function owner(l){document.title=l.title;
 function skinSheet(l){sheet("pur","Skin wählen",h("div",{class:"skins"},SKINS.map(([k,n])=>h("button",{class:"skin","data-skin":k,"aria-pressed":String(k===l.skin),onclick:()=>{l.skin=k;save();route();closeSheet()}},scene(k),h("b",{},n)))),h("p",{class:"note small",style:"margin-top:14px"},"Wer den Link bekommt, sieht die Liste im selben Skin."))}
 
 /* Vorschau über den Dienst Microlink, weil eine reine GitHub-Seite fremde Shops nicht lesen darf */
-async function readLink(u){const q=new URLSearchParams({url:u,"data.price.selector":'meta[property="product:price:amount"],meta[property="og:price:amount"],[itemprop="price"]',"data.price.attr":"content","data.cur.selector":'meta[property="product:price:currency"],meta[property="og:price:currency"],[itemprop="priceCurrency"]',"data.cur.attr":"content"});
- const c=new AbortController(),t=setTimeout(()=>c.abort(),14000);try{const r=await fetch("https://api.microlink.io/?"+q,{signal:c.signal});const j=await r.json();if(j.status!=="success")throw 0;return j.data}finally{clearTimeout(t)}}
+async function ask1(u,rules){const q=new URLSearchParams({url:u,...rules}),c=new AbortController(),t=setTimeout(()=>c.abort(),16000);
+ try{const j=await(await fetch("https://api.microlink.io/?"+q,{signal:c.signal})).json();if(j.status!=="success")throw 0;return j.data}finally{clearTimeout(t)}}
+/* Preis aus den strukturierten Produktdaten (schema.org), die viele Shops für Suchmaschinen mitliefern */
+function fromLd(raw){const out=[];for(const t of[].concat(raw||[])){let j;try{j=JSON.parse(String(t).trim())}catch{continue}
+  const walk=(o,d=0)=>{if(!o||typeof o!=="object"||d>6)return;if(Array.isArray(o))return o.forEach(x=>walk(x,d+1));if([].concat(o["@type"]).some(x=>/^Product(Group)?$/.test(x)))out.push(o);for(const k of["@graph","mainEntity","itemListElement","item","hasVariant"])walk(o[k],d+1)};walk(j)}
+ for(const p of out)for(const o of[].concat(p.offers||[])){const s=[].concat(o?.priceSpecification||[])[0]||{},price=num(o?.price??o?.lowPrice??s.price);if(price)return{price,cur:o.priceCurrency||s.priceCurrency,name:p.name,url:safeUrl(p.url||o.url||""),many:out.length>1}}
+ return{}}
+async function readLink(u){let d;try{d=await ask1(u,{"data.price.selector":'meta[property="product:price:amount"],meta[property="og:price:amount"],[itemprop="price"]',"data.price.attr":"content","data.cur.selector":'meta[property="product:price:currency"],meta[property="og:price:currency"],[itemprop="priceCurrency"]',"data.cur.attr":"content","data.ld.selectorAll":'script[type="application/ld+json"]',"data.ld.attr":"html"})}catch{d=await ask1(u,{})}
+ const l=fromLd(d.ld);return{title:d.title,image:d.image,url:safeUrl(d.url||""),price:num(d.price)||l.price||null,cur:d.cur||l.cur,product:l.many?"":l.url}}
 function shrink(file){return new Promise((ok,no)=>{const i=new Image,u=URL.createObjectURL(file);i.onload=()=>{const k=Math.min(1,420/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL("image/jpeg",.75))};i.onerror=no;i.src=u})}
 
 function wishSheet(l,w,preset){const isNew=!w,v=w?{...w}:W("",null,"gift",2,{url:preset||""});
- const link=input({type:"url",value:v.url,placeholder:"https://…",inputmode:"url",autocomplete:"off"}),title=input({value:v.title,maxlength:120,placeholder:"Was wünschst du dir?"}),
+ const link=input({value:v.url,placeholder:"Link hier einfügen",inputmode:"url",autocomplete:"off",autocapitalize:"off",spellcheck:"false"}),title=input({value:v.title,maxlength:120,placeholder:"Was wünschst du dir?"}),
  price=input({value:v.price??"",inputmode:"decimal",placeholder:"0.00"}),cur=h("select",{class:"in"},["CHF","EUR"].map(c=>h("option",{value:c,selected:c===v.cur},c))),
  note=h("textarea",{class:"in",maxlength:300,placeholder:"z. B. Grösse M, Farbe Blau"});note.value=v.note;const pool=h("input",{type:"checkbox",checked:v.pool});
  const msg=h("div",{class:"msg",hidden:true,role:"status"}),prev=h("div",{class:"preview"}),icons=h("div",{class:"icons"}),st=h("div",{class:"starpick"});
@@ -131,13 +140,14 @@ function wishSheet(l,w,preset){const isNew=!w,v=w?{...w}:W("",null,"gift",2,{url
  const draw=()=>{prev.replaceChildren(pic(v),h("div",{},btn(v.img?"Anderes Foto":"Eigenes Foto",()=>file.click(),"sec"),v.img?h("button",{class:"link",type:"button",style:"display:block",onclick:()=>{v.img="";draw()}},"Bild entfernen"):null),file);
   icons.replaceChildren(...PICS.map(p=>h("button",{type:"button","aria-label":"Symbol "+p,"aria-pressed":String(p===v.icon&&!v.img),onclick:()=>{v.icon=p;v.img="";draw()}},ic(p))));
   st.replaceChildren(...[1,2,3].map(n=>h("button",{type:"button",class:n<=v.stars?"on":"","aria-label":n+" von 3 Sternen",onclick:()=>{v.stars=n;draw()}},ic("star"))))};draw();
- let busy=false,last="";const read=async()=>{const u=safeUrl(link.value.trim());if(!u)return say("Das ist noch kein vollständiger Link. Er beginnt mit https://");if(busy||u===last)return;
+ let busy=false,last="";const read=async()=>{const u=findUrl(link.value);if(!u)return say("Darin steckt kein Link. Kopier die Adresse der Produktseite und füg sie hier ein.");link.value=u;if(busy||u===last)return;
   if(isAmazon(u))return say("Bei Amazon liest die App nichts aus. Trag den Namen selbst ein, den Preis sehen Schenkende direkt dort.");
-  busy=true;last=u;say("Lese die Produktseite …");try{const d=await readLink(u);if(d.title&&!title.value)title.value=d.title.slice(0,120);if(d.image?.url&&/^https:/.test(d.image.url))v.img=d.image.url;const p=num(d.price);if(p)price.value=p;if(d.cur==="EUR"||d.cur==="CHF")cur.value=d.cur;draw();
-   say(p?"Gefunden. Prüf kurz, ob alles stimmt.":"Bild und Name gefunden, der Preis fehlt. Trag ihn unten ein.")}catch{last="";say("Dieser Shop gibt keine Vorschau heraus. Trag Name und Preis selbst ein, der Link bleibt erhalten.")}busy=false};
+  busy=true;last=u;say("Lese die Produktseite …");try{const d=await readLink(u);if(isAmazon(d.url)){link.value=last=d.url;busy=false;return say("Der Link führt zu Amazon. Dort liest die App nichts aus, trag den Namen selbst ein.")}const real=d.product||d.url;if(real&&host(u)!==host(real))link.value=last=real;const daily=/daily-?deal|tagesangebot|deal-?of-?the-?day/i.test(real);
+   if(d.title&&!title.value)title.value=d.title.slice(0,120);if(d.image?.url&&/^https:/.test(d.image.url))v.img=d.image.url;const p=d.price;if(p)price.value=p;if(d.cur==="EUR"||d.cur==="CHF")cur.value=d.cur;draw();
+   say(daily?"Achtung, das ist eine Tagesangebot-Seite und zeigt morgen etwas anderes. Öffne das Produkt selbst und kopier dessen Link.":p?"Gefunden. Prüf kurz, ob alles stimmt.":"Bild und Name gefunden, der Preis fehlt. Trag ihn unten ein.")}catch{last="";say("Dieser Shop gibt keine Vorschau heraus. Trag Name und Preis selbst ein, der Link bleibt erhalten.")}busy=false};
  link.addEventListener("paste",()=>setTimeout(read));
  sheet(l.skin,isNew?"Neuer Wunsch":"Wunsch bearbeiten",h("form",{onsubmit:e=>{e.preventDefault();const t=title.value.trim();if(!t){title.focus();return say("Der Wunsch braucht noch einen Namen.")}
-   Object.assign(v,{title:t,url:safeUrl(link.value.trim()),price:num(price.value),cur:cur.value,note:note.value.trim(),pool:pool.checked});if(w)Object.assign(w,v);else l.wishes.push(v);save();closeSheet();route();toast(isNew?"Auf der Liste":"Gespeichert")}},
+   Object.assign(v,{title:t,url:findUrl(link.value),price:num(price.value),cur:cur.value,note:note.value.trim(),pool:pool.checked});if(w)Object.assign(w,v);else l.wishes.push(v);save();closeSheet();route();toast(isNew?"Auf der Liste":"Gespeichert")}},
   field("Link aus dem Shop (freiwillig)",link),btn("Link einlesen",read,"sec wide"),msg,h("p",{class:"small meta"},"Zum Einlesen geht der Link an den Dienst Microlink."),
   field("Wunsch",title),h("div",{class:"row"},field("Preis",price),field("Währung",cur)),prev,icons,h("div",{style:"margin-top:14px"},h("span",{class:"lab"},"Wie sehr wünschst du es dir?"),st),field("Notiz",note),
   h("label",{class:"check"},pool,h("span",{},"Mehrere dürfen zusammenlegen")),h("div",{class:"stack"},h("button",{class:"btn wide"},isNew?"Auf die Liste":"Speichern"),
@@ -185,5 +195,5 @@ async function route(){const p=location.hash.split("/"),mine=S.lists.find(l=>l.i
  else home();scrollTo(0,same?y:0)}
 addEventListener("hashchange",()=>{closeSheet();route()});
 route().then(()=>{ // Android: Link kommt über das Teilen-Menü
- const q=new URLSearchParams(location.search),u=(q.get("url")||(q.get("text")||"").match(/https?:\/\/\S+/)?.[0]||"");if(!u||!safeUrl(u))return;history.replaceState(null,"",location.pathname+location.hash);
- sheet("pur","Auf welche Liste?",h("div",{class:"stack"},S.lists.map(l=>btn(l.title,()=>{closeSheet();location.hash="#/liste/"+l.id;setTimeout(()=>wishSheet(l,null,u),60)},"sec wide"))))});
+ const q=new URLSearchParams(location.search),u=(q.get("url")||findUrl(q.get("text"))||findUrl(q.get("title")));if(!safeUrl(u))return;history.replaceState(null,"",location.pathname+location.hash);
+ sheet("pur","Auf welche Liste?",h("div",{class:"stack"},S.lists.map(l=>btn(l.title,()=>{closeSheet();location.hash="#/liste/"+l.id;setTimeout(()=>{wishSheet(l,null,u);[...document.querySelectorAll(".sheet .btn")].find(b=>b.textContent==="Link einlesen")?.click()},60)},"sec wide"))))});
