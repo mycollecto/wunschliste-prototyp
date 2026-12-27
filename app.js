@@ -120,7 +120,7 @@ function home(){const app=document.getElementById("app");document.title=S.name+"
    h("div",{class:"chips"},NAMES.map(n=>h("button",{class:"chip","aria-pressed":String(n===S.name),onclick:()=>{S.name=n;save();const y=scrollY;home();scrollTo(0,y)}},n))),
    field("Eigene Idee",input({value:NAMES.includes(S.name)?"":S.name,maxlength:24,placeholder:"Name eintippen",onchange:e=>{const v=e.target.value.trim();if(v){S.name=v;save();home()}}}))),
   h("p",{class:"note small"},CLOUD?"Listen bleiben auf diesem Gerät, bis du sie teilst. Geteilte Listen löscht die App 90 Tage nach dem Fest von selbst.":"Das ist ein Prototyp. Alles wird nur auf diesem Gerät gespeichert, Reservierungen wandern noch nicht zu anderen Geräten."),
-  h("button",{class:"link",onclick:()=>ask("pur","Zurücksetzen?","Alle Listen auf diesem Gerät werden gelöscht und die Beispiele kommen zurück.","Alles zurücksetzen",()=>{const d=S.device;S=demo();S.device=d;save();home()})},"Prototyp zurücksetzen"))));bodySkin("pur")}
+  h("button",{class:"link",onclick:()=>ask("pur","Zurücksetzen?","Alle Listen auf diesem Gerät werden gelöscht und die Beispiele kommen zurück."+(S.lists.some(l=>l.cloud)?" Achtung: Geteilte Listen kannst du danach nur noch mit dem geheimen Link bearbeiten.":""),"Alles zurücksetzen",()=>{const d=S.device;S=demo();S.device=d;save();home()})},"Alles zurücksetzen"))));bodySkin("pur")}
 
 function listSheet(l){const isNew=!l;l=l||{occ:"geburtstag",title:"",date:"",sizes:""};
  const t=input({value:l.title,maxlength:60,placeholder:"z. B. Linas Geburtstag"}),d=input({type:"date",value:l.date}),z=input({value:l.sizes,maxlength:100,placeholder:"z. B. Kleider 146, Schuhe 37"}),
