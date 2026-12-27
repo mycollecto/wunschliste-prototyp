@@ -179,3 +179,8 @@ textarea.in{min-height:76px;resize:vertical}
 @media(min-width:700px){.back{align-items:center}.sheet{border-radius:22px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media(min-width:760px){.home .head .wrap{min-height:min(48vw,620px);padding-top:44px}}
+.sec-t{font-size:24px;margin:22px 0 10px}
+.examples{margin-top:34px;padding-top:4px;border-top:2px dashed var(--line)}
+.examples .meta{margin:0 0 14px}
+.examples .skin{height:118px}.examples .skin b{font-size:15px}
+.badge{align-self:center;background:#fff;color:#1b2a22;font-weight:700;font-size:14px;padding:5px 12px;border-radius:99px;margin-right:10px}

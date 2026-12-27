@@ -23,18 +23,23 @@ const KEY="wunschliste-proto-1";
 const uid=()=>Math.random().toString(36).slice(2,9);
 const inDays=n=>{const d=new Date();d.setDate(d.getDate()+n);return d.toLocaleDateString("sv")};
 const W=(title,price,icon,stars,o={})=>({id:uid(),title,price,cur:"CHF",icon,stars,note:"",url:"",img:"",pool:false,...o});
-function demo(){return{name:"Wunschwiese",lists:[
+/* Beispiele: fest eingebaut, getrennt von den eigenen Listen und nicht bearbeitbar */
+const EX=[
  {id:"demo-geb",title:"Linas Geburtstag",occ:"geburtstag",date:inDays(24),skin:"bonbon",sizes:"Kleider 146, Schuhe 37",wishes:[
   W("Rollschuhe",59.9,"skate",3,{note:"Grösse 37, am liebsten mit Leuchtrollen"}),W("Fantasy-Buch, Band 3",18.5,"book",2),
   W("Zoobesuch mit Opa",null,"ticket",3,{note:"Kein Geschenk zum Auspacken, aber das Beste"}),W("Kamera für Anfänger",180,"gift",2,{pool:true,note:"Gerne gebraucht"}),
   W("Gemütlicher Kapuzenpulli",39,"shirt",1,{note:"Grösse 146, lila"})]},
  {id:"demo-hz",title:"Anna & Jonas",occ:"hochzeit",date:inDays(160),skin:"jawort",sizes:"",wishes:[
   W("Beitrag zur Reisekasse",1500,"travel",3,{pool:true,note:"Zwei Wochen Norwegen"}),W("Gusseiserner Bräter",220,"home",2,{pool:true}),W("Gutschein für unser Lieblingsrestaurant",null,"ticket",2)]},
- {id:"demo-wn",title:"Weihnachten bei uns",occ:"weihnachten",date:(()=>{const n=new Date(),y=n.getFullYear();return(new Date(y,11,25)>n?y:y+1)+"-12-24"})(),skin:"winter",sizes:"",wishes:[W("Brettspiel für alle",45,"game",3),W("Warme Wintersocken",19,"shirt",1)]}],
- res:{"demo-geb":{}}}}
-let S;try{S=JSON.parse(localStorage.getItem(KEY))||demo()}catch{S=demo()}
+ {id:"demo-wn",title:"Weihnachten bei uns",occ:"weihnachten",date:(()=>{const n=new Date(),y=n.getFullYear();return(new Date(y,11,25)>n?y:y+1)+"-12-24"})(),skin:"winter",sizes:"",wishes:[W("Brettspiel für alle",45,"game",3),W("Warme Wintersocken",19,"shirt",1)]}];
+EX.forEach(l=>{l.id=l.id.replace("demo","beispiel");l.wishes.forEach((w,i)=>w.id="w"+i)});
+const isEx=l=>EX.includes(l),fresh=()=>({name:"Wunschwiese",lists:[],res:{}});
+let S;try{S=JSON.parse(localStorage.getItem(KEY))||fresh()}catch{S=fresh()}
 if(!S.res)S.res={};
 S.name="Wunschwiese";
+/* Früher lagen die Beispiele zwischen den eigenen Listen. Unveränderte fallen weg, bearbeitete bleiben als eigene Liste. */
+{const sig=l=>JSON.stringify([l.title,l.occ,l.skin,l.sizes||"",(l.wishes||[]).map(w=>[w.title,w.price,w.cur,w.icon,w.stars,w.note,w.url,w.img,w.pool])]);
+ S.lists=S.lists.filter(l=>!(/^demo-/.test(l.id)&&!l.cloud&&EX.some(e=>e.id===l.id.replace("demo","beispiel")&&sig(e)===sig(l))))}
 let guest=null; // Liste aus einem geteilten Link
 const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{toast("Der Speicher ist voll. Entferne ein paar Fotos.")}};
 function save(l){store();if(l?.cloud){l.dirty=(l.dirty||0)+1;store();clearTimeout(pushT);pushT=setTimeout(pushAll,700)}}
@@ -114,18 +119,26 @@ const input=(a={})=>h("input",{class:"in",...a});
 function home(){const app=document.getElementById("app");document.title=S.name;
  app.replaceChildren(h("main",{class:"screen home","data-skin":"wiese"},h("header",{class:"head"},scene("wiese"),h("div",{class:"wrap"},h("h1",{},S.name),
   h("p",{class:"lead"},"Wünsche sammeln, Link verschicken, gemeinsam schenken."))),h("div",{class:"wrap"},
-  h("div",{class:"cards"},S.lists.map(l=>h("button",{class:"card","data-skin":l.skin,onclick:()=>go("#/liste/"+l.id)},scene(l.skin),h("span",{class:"t"},l.title),h("span",{class:"c"},days(l.date)||OCC[l.occ][0])))),
-  btn("Neue Liste",()=>listSheet(),"wide","plus"),
+  S.lists.length?h("h2",{class:"sec-t"},"Deine Listen"):null,S.lists.length?h("div",{class:"cards"},S.lists.map(l=>h("button",{class:"card","data-skin":l.skin,onclick:()=>go("#/liste/"+l.id)},scene(l.skin),h("span",{class:"t"},l.title),h("span",{class:"c"},days(l.date)||OCC[l.occ][0])))):null,
+  btn(S.lists.length?"Neue Liste":"Erste Liste anlegen",()=>listSheet(),"wide","plus"),
+  h("section",{class:"examples"},h("h2",{class:"sec-t"},"Beispiele und Vorlagen"),h("p",{class:"meta"},"Erfundene Listen zum Anschauen. Gefällt dir eine, nimm sie als Vorlage für deine eigene."),
+   h("div",{class:"skins"},EX.map(l=>h("button",{class:"skin","data-skin":l.skin,onclick:()=>go("#/liste/"+l.id)},scene(l.skin),h("b",{},OCC[l.occ][0]))))),
   h("p",{class:"note small"},CLOUD?"Listen bleiben auf diesem Gerät, bis du sie teilst. Geteilte Listen löscht die App 90 Tage nach dem Fest von selbst.":"Das ist ein Prototyp. Alles wird nur auf diesem Gerät gespeichert, Reservierungen wandern noch nicht zu anderen Geräten."),
-  h("button",{class:"link",onclick:()=>ask("wiese","Zurücksetzen?","Alle Listen auf diesem Gerät werden gelöscht und die Beispiele kommen zurück."+(S.lists.some(l=>l.cloud)?" Achtung: Geteilte Listen kannst du danach nur noch mit dem geheimen Link bearbeiten.":""),"Alles zurücksetzen",()=>{const d=S.device;S=demo();S.device=d;save();home()})},"Alles zurücksetzen"))));bodySkin("wiese")}
+  !S.lists.length?null:h("button",{class:"link",onclick:()=>ask("wiese","Zurücksetzen?","Alle deine Listen auf diesem Gerät werden gelöscht."+(S.lists.some(l=>l.cloud)?" Achtung: Geteilte Listen kannst du danach nur noch mit dem geheimen Link bearbeiten.":""),"Alles zurücksetzen",()=>{const d=S.device;S=fresh();S.device=d;save();home()})},"Alles zurücksetzen"))));bodySkin("wiese")}
 
-function listSheet(l){const isNew=!l;l=l||{occ:"geburtstag",title:"",date:"",sizes:""};
+function listSheet(l,tpl,after){const isNew=!l;l=l||{occ:tpl?.occ||"geburtstag",title:"",date:"",sizes:""};
  const t=input({value:l.title,maxlength:60,placeholder:"z. B. Linas Geburtstag"}),d=input({type:"date",value:l.date}),z=input({value:l.sizes,maxlength:100,placeholder:"z. B. Kleider 146, Schuhe 37"}),
  o=h("select",{class:"in"},Object.entries(OCC).map(([k,v])=>h("option",{value:k,selected:k===l.occ},v[0])));
  sheet(isNew?"wiese":l.skin,isNew?"Neue Liste":"Liste bearbeiten",h("form",{onsubmit:e=>{e.preventDefault();const title=t.value.trim();if(!title){t.focus();return toast("Gib der Liste einen Namen.")}
-  Object.assign(l,{title,date:d.value,sizes:z.value.trim(),occ:o.value});if(isNew){l.id=uid();l.skin=OCC[l.occ][1];l.wishes=[];S.lists.push(l)}save(l);closeSheet();isNew?go("#/liste/"+l.id):route()}},
+  Object.assign(l,{title,date:d.value,sizes:z.value.trim(),occ:o.value});if(isNew){l.id=uid();l.skin=tpl&&tpl.occ===l.occ?tpl.skin:OCC[l.occ][1];l.wishes=[];S.lists.push(l)}save(l);closeSheet();if(isNew){go("#/liste/"+l.id);after?.(l)}else route()}},
   field("Name der Liste",t),field("Anlass",o),field("Datum",d),field("Grössen (freiwillig)",z),h("div",{class:"stack"},h("button",{class:"btn wide"},isNew?"Liste anlegen":"Speichern"),
   isNew?null:h("button",{class:"link",type:"button",onclick:()=>ask(l.skin,"Liste löschen?",`«${l.title}» wird mit allen Wünschen gelöscht.${l.cloud?" Auch der verschickte Link funktioniert dann nicht mehr.":""}`,"Liste löschen",async()=>{if(l.cloud&&CLOUD)try{await rpc("wl_delete",{p_edit:l.cloud.edit})}catch(e){return toast(e.message)}S.lists=S.lists.filter(x=>x!==l);delete S.res[l.id];save();go("#/")})},"Liste löschen"))))}
+
+/* ---------- Beispiel ---------- */
+function example(l){document.title="Beispiel: "+l.title;
+ document.getElementById("app").replaceChildren(h("main",{class:"screen","data-skin":l.skin},head(l,[ibtn("back","Zur Übersicht",()=>go("#/")),h("span",{class:"badge"},"Beispiel")],days(l.date)),
+  h("div",{class:"wrap"},l.sizes?h("p",{class:"sizes"},h("b",{},"Grössen"),l.sizes):null,h("ul",{class:"wishes"},l.wishes.map(w=>h("li",{class:"wish"},pic(w),wishBody(w))))),
+  h("div",{class:"dock"},h("div",{},btn("Als Vorlage nehmen",()=>listSheet(null,l),"","plus"),btn("Gästeansicht",()=>go("#/gast/"+l.id),"sec")))));bodySkin(l.skin)}
 
 /* ---------- Eigene Liste ---------- */
 function owner(l){document.title=l.title;
@@ -214,7 +227,7 @@ function guestView(l,own){document.title=l.title;const cloudOwn=own&&l.cloud&&CL
   return h("li",{class:"wish"},pic(w),wishBody(w,true),h("div",{class:"act"},act))};
  document.getElementById("app").replaceChildren(h("main",{class:"screen","data-skin":l.skin},head(l,[own?ibtn("back","Zurück zur eigenen Ansicht",()=>go("#/liste/"+l.id)):h("span"),h("span")],days(l.date)||OCC[l.occ][0]),
   h("div",{class:"wrap"},h("p",{class:"intro"},"Such dir etwas aus. Die Reservierung bleibt geheim, andere Schenkende sehen nur, was schon vergeben ist."),l.sizes?h("p",{class:"sizes"},h("b",{},"Grössen"),l.sizes):null,
-  h("ul",{class:"wishes"},l.wishes.map(item)),live(l)?null:h("p",{class:"note small"},cloudOwn?"Vorschau: Ob schon etwas reserviert ist, bleibt für dich geheim.":"Prototyp: Reservierungen bleiben vorerst auf diesem Gerät."),own?null:h("button",{class:"link",onclick:()=>go("#/")},"Eigene Wunschliste anlegen"))));bodySkin(l.skin)}
+  h("ul",{class:"wishes"},l.wishes.map(item)),live(l)?null:h("p",{class:"note small"},cloudOwn?"Vorschau: Ob schon etwas reserviert ist, bleibt für dich geheim.":isEx(l)?"Das ist ein Beispiel. Probier ruhig alles aus, es wird nichts verschickt.":"Vorschau: Solange du die Liste nicht teilst, bleiben Reservierungen auf diesem Gerät."),own?null:h("button",{class:"link",onclick:()=>go("#/")},"Eigene Wunschliste anlegen"))));bodySkin(l.skin)}
 async function send(l,form,args,ok){const b=form.querySelector("button.btn.wide");if(b.disabled)return;b.disabled=true;S.myName=args.p_name;store();try{await rpc("wl_give",{p_id:l.id,p_device:device(),...args});closeSheet();await refresh(l,true);toast(ok);fly(l.skin)}catch(e){b.disabled=false;toast(e.message);if(e.code){closeSheet();refresh(l,true);toast(e.message)}}}
 let liveSig="";
 async function refresh(l,force){try{const r=await rpc("wl_get",{p_id:l.id,p_device:device()}),sig=JSON.stringify(r);if(guest!==l||!location.hash.startsWith("#/l/"))return;if(sig===liveSig&&!force)return;if(!force&&document.querySelector(".sheet"))return;liveSig=sig;Object.assign(l,clean(r.data));l.R=fromCloud(r.gifts);const y=scrollY;guestView(l,false);scrollTo(0,y)}catch(e){if(e.code==="WL_NONE"&&guest===l){guest=null;closeSheet();home();toast(e.message)}else if(force)toast(e.message)}}
@@ -232,8 +245,9 @@ function poolSheet(l,w,R){const x=R[w.id],sum=(x?.parts||[]).reduce((a,p)=>a+p.a
 /* ---------- Navigation ---------- */
 const go=x=>{if(location.hash===x)route();else location.hash=x};
 let lastHash=null;
-async function route(){const p=location.hash.split("/"),mine=S.lists.find(l=>l.id===p[2]),same=lastHash===location.hash,y=scrollY;lastHash=location.hash;
- if(p[1]==="liste"&&mine){owner(mine);if(CLOUD&&mine.cloud&&!mine.dirty&&!same)rpc("wl_owner",{p_edit:mine.cloud.edit}).then(r=>{if(!r||mine.dirty||document.querySelector(".sheet"))return;const c=clean(r.data);if(JSON.stringify(pack({...mine,...c}))!==JSON.stringify(pack(mine))){Object.assign(mine,c);store();if(location.hash==="#/liste/"+mine.id)owner(mine)}}).catch(()=>{})}else if(p[1]==="gast"&&mine)guestView(mine,true);
+async function route(){const p=location.hash.split("/"),mine=S.lists.find(l=>l.id===p[2])||EX.find(l=>l.id===p[2]),same=lastHash===location.hash,y=scrollY;lastHash=location.hash;
+ if(p[1]==="liste"&&isEx(mine))example(mine);
+ else if(p[1]==="liste"&&mine){owner(mine);if(CLOUD&&mine.cloud&&!mine.dirty&&!same)rpc("wl_owner",{p_edit:mine.cloud.edit}).then(r=>{if(!r||mine.dirty||document.querySelector(".sheet"))return;const c=clean(r.data);if(JSON.stringify(pack({...mine,...c}))!==JSON.stringify(pack(mine))){Object.assign(mine,c);store();if(location.hash==="#/liste/"+mine.id)owner(mine)}}).catch(()=>{})}else if(p[1]==="gast"&&mine)guestView(mine,true);
  else if(p[1]==="l"&&CLOUD){const mineC=S.lists.find(l=>l.cloud?.id===p[2]);if(mineC)return go("#/gast/"+mineC.id);
   if(guest?.id!==p[2]){document.getElementById("app").replaceChildren(h("main",{class:"screen","data-skin":"wiese"},h("div",{class:"wrap"},h("p",{class:"empty"},"Liste wird geladen …"))));guest={id:p[2],live:true};const g=guest;
    try{const r=await rpc("wl_get",{p_id:p[2],p_device:device()});if(guest!==g)return;Object.assign(g,clean(r.data));g.R=fromCloud(r.gifts);liveSig=JSON.stringify(r)}catch(e){guest=null;home();return toast(e.message)}}
@@ -245,4 +259,6 @@ addEventListener("hashchange",()=>{closeSheet();route()});
 pushAll();
 route().then(()=>{ // Android: Link kommt über das Teilen-Menü
  const q=new URLSearchParams(location.search),shared=[q.get("title"),q.get("text"),q.get("url")].filter((x,i,a)=>x&&a.indexOf(x)===i).join(" "),u=(q.get("url")||findUrl(q.get("text"))||findUrl(q.get("title")));if(!safeUrl(u))return;history.replaceState(null,"",location.pathname+location.hash);
- sheet("wiese","Auf welche Liste?",h("div",{class:"stack"},S.lists.map(l=>btn(l.title,()=>{closeSheet();location.hash="#/liste/"+l.id;setTimeout(()=>{wishSheet(l,null,shared);[...document.querySelectorAll(".sheet .btn")].find(b=>b.textContent==="Link einlesen")?.click()},60)},"sec wide"))))});
+ const add=l=>{setTimeout(()=>{wishSheet(l,null,shared);[...document.querySelectorAll(".sheet .btn")].find(b=>b.textContent==="Link einlesen")?.click()},60)};
+ if(!S.lists.length)return listSheet(null,null,add);
+ sheet("wiese","Auf welche Liste?",h("div",{class:"stack"},S.lists.map(l=>btn(l.title,()=>{closeSheet();location.hash="#/liste/"+l.id;add(l)},"sec wide")),btn("Neue Liste",()=>{closeSheet();listSheet(null,null,add)},"wide","plus")))});
