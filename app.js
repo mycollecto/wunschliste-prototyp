@@ -179,7 +179,7 @@ function wishSheet(l,w,preset){const isNew=!w,v=w?{...w}:W("",null,"gift",2,{url
 
 async function shareSheet(l){const framed=self!==top,base=location.href.split(/[?#]/)[0];let url,edit;
  if(CLOUD&&!framed){if(!l.cloud){return ask(l.skin,"Liste teilen?","Dafür speichern wir die Liste in unserer Datenbank. Jeder mit dem Link kann sie lesen, also nur Vornamen und keine Adresse eintragen. Bist du noch ein Kind? Dann frag vorher kurz deine Eltern.","Link erstellen",async()=>{l.cloud={id:token(22),edit:token(36)};l.dirty=1;try{await push(l)}catch(e){delete l.cloud;l.dirty=0;store();return toast(e.message)}shareSheet(l)})}
-  if(l.dirty)try{await push(l)}catch(e){return toast(e.message)}url=base+"#/l/"+l.cloud.id;edit=base+"#/e/"+l.cloud.edit}
+  if(l.dirty)try{await push(l)}catch(e){return toast(e.message)}url=base.replace(/[^/]*$/,"")+"k/"+l.skin+"/#/l/"+l.cloud.id;edit=base+"#/e/"+l.cloud.edit}
  else url=base+"#/g/"+await encode(l);
  const text=`${l.title}: Hier ist die Wunschliste.`,f=input({value:url,readonly:true,onfocus:e=>e.target.select(),"aria-label":"Link zur Liste"}),own=!edit&&l.wishes.some(w=>w.img.startsWith("data:"));
  const copy=async(u,m)=>{try{await navigator.clipboard.writeText(u);toast(m)}catch{f.value=u;f.select();toast("Link markiert. Jetzt kopieren.")}};
