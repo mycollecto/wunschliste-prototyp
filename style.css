@@ -121,7 +121,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 .dock .btn{padding-inline:14px}
 
 /* ---------- Start ---------- */
-.home .head h1{font-size:clamp(42px,12.5vw,72px);max-width:none}
+.home .head h1{font-size:clamp(42px,12.5vw,54px);max-width:none}
 .home .head .wrap{min-height:330px;padding-top:26px}
 .home .head .lead{max-width:15em;margin-top:12px;font-weight:600}
 .home .cards{margin-top:20px}
@@ -178,3 +178,4 @@ textarea.in{min-height:76px;resize:vertical}
 #toast.on{opacity:1}
 @media(min-width:700px){.back{align-items:center}.sheet{border-radius:22px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(min-width:760px){.home .head .wrap{min-height:min(48vw,620px);padding-top:44px}}
