@@ -1,8 +1,8 @@
-# Wunschliste (Prototyp)
+# Wunschwiese
 
-Klickbarer Prototyp einer Wunschlisten-App. Reines HTML, CSS und JavaScript, kein Build-Schritt.
+Wunschlisten-App für die Familie. Reines HTML, CSS und JavaScript, kein Build-Schritt.
 
-- Neun Skins: Pur, Ja-Wort, Winter, Dschungel, Weltall, Pixel, Meer, Regenbogen, Bonbon
+- Zehn Skins: Wiese, Pur, Ja-Wort, Winter, Dschungel, Weltall, Pixel, Meer, Regenbogen, Bonbon
 - Wünsche per Link oder von Hand, mit eigenem Foto, Sternen und Notiz
 - Teilen per Link, die Liste steckt komprimiert in der Adresse
 - Gästeansicht ohne Konto: reservieren oder zusammenlegen

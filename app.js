@@ -1,9 +1,8 @@
 "use strict";
 /* ---------- Daten ---------- */
-const SKINS=[["pur","Pur"],["jawort","Ja-Wort"],["winter","Winter"],["dschungel","Dschungel"],["all","Weltall"],["pixel","Pixel"],["meer","Meer"],["regenbogen","Regenbogen"],["bonbon","Bonbon"]];
+const SKINS=[["wiese","Wiese"],["pur","Pur"],["jawort","Ja-Wort"],["winter","Winter"],["dschungel","Dschungel"],["all","Weltall"],["pixel","Pixel"],["meer","Meer"],["regenbogen","Regenbogen"],["bonbon","Bonbon"]];
 const SKIN_IDS=SKINS.map(s=>s[0]);
-const NAMES=["Wunschbande","Wünschli","Schenkli","Wunschfunke","Wunschwiese"];
-const OCC={geburtstag:["Geburtstag","bonbon"],weihnachten:["Weihnachten","winter"],hochzeit:["Hochzeit","jawort"],baby:["Baby","regenbogen"],einschulung:["Einschulung","dschungel"],anderes:["Anderer Anlass","pur"]};
+const OCC={geburtstag:["Geburtstag","bonbon"],weihnachten:["Weihnachten","winter"],hochzeit:["Hochzeit","jawort"],baby:["Baby","regenbogen"],einschulung:["Einschulung","dschungel"],anderes:["Anderer Anlass","wiese"]};
 const P={
  gift:'<path d="M4 11h16v9H4zM3 7.500h18V11H3zM12 7.500V20M12 7.500C8 7.500 6 6 7 4.300S11 4 12 7.500zM12 7.500c4 0 6-1.500 5-3.200S13 4 12 7.500z"/>',
  skate:'<path d="M7 3h6v7.500l5.500 1.500a2 2 0 0 1 1.500 2V16H5V5a2 2 0 0 1 2-2zM13 6h-3M13 9h-3"/><circle cx="8" cy="19" r="2"/><circle cx="17" cy="19" r="2"/>',
@@ -24,7 +23,7 @@ const KEY="wunschliste-proto-1";
 const uid=()=>Math.random().toString(36).slice(2,9);
 const inDays=n=>{const d=new Date();d.setDate(d.getDate()+n);return d.toLocaleDateString("sv")};
 const W=(title,price,icon,stars,o={})=>({id:uid(),title,price,cur:"CHF",icon,stars,note:"",url:"",img:"",pool:false,...o});
-function demo(){return{name:"Wunschbande",lists:[
+function demo(){return{name:"Wunschwiese",lists:[
  {id:"demo-geb",title:"Linas Geburtstag",occ:"geburtstag",date:inDays(24),skin:"bonbon",sizes:"Kleider 146, Schuhe 37",wishes:[
   W("Rollschuhe",59.9,"skate",3,{note:"Grösse 37, am liebsten mit Leuchtrollen"}),W("Fantasy-Buch, Band 3",18.5,"book",2),
   W("Zoobesuch mit Opa",null,"ticket",3,{note:"Kein Geschenk zum Auspacken, aber das Beste"}),W("Kamera für Anfänger",180,"gift",2,{pool:true,note:"Gerne gebraucht"}),
@@ -35,6 +34,7 @@ function demo(){return{name:"Wunschbande",lists:[
  res:{"demo-geb":{}}}}
 let S;try{S=JSON.parse(localStorage.getItem(KEY))||demo()}catch{S=demo()}
 if(!S.res)S.res={};
+S.name="Wunschwiese";
 let guest=null; // Liste aus einem geteilten Link
 const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{toast("Der Speicher ist voll. Entferne ein paar Fotos.")}};
 function save(l){store();if(l?.cloud){l.dirty=(l.dirty||0)+1;store();clearTimeout(pushT);pushT=setTimeout(pushAll,700)}}
@@ -111,21 +111,18 @@ const field=(l,el)=>h("label",{class:"f"},h("span",{},l),el);
 const input=(a={})=>h("input",{class:"in",...a});
 
 /* ---------- Start ---------- */
-function home(){const app=document.getElementById("app");document.title=S.name+" – Prototyp";
- app.replaceChildren(h("main",{class:"screen home","data-skin":"pur"},h("div",{class:"wrap"},h("h1",{},S.name),
-  h("p",{class:"lead"},"Wünsche sammeln, Link verschicken, gemeinsam schenken. Wer schenkt, braucht kein Konto."),
+function home(){const app=document.getElementById("app");document.title=S.name;
+ app.replaceChildren(h("main",{class:"screen home","data-skin":"wiese"},h("header",{class:"head"},scene("wiese"),h("div",{class:"wrap"},h("h1",{},S.name),
+  h("p",{class:"lead"},"Wünsche sammeln, Link verschicken, gemeinsam schenken."))),h("div",{class:"wrap"},
   h("div",{class:"cards"},S.lists.map(l=>h("button",{class:"card","data-skin":l.skin,onclick:()=>go("#/liste/"+l.id)},scene(l.skin),h("span",{class:"t"},l.title),h("span",{class:"c"},days(l.date)||OCC[l.occ][0])))),
   btn("Neue Liste",()=>listSheet(),"wide","plus"),
-  h("section",{class:"names"},h("h2",{},"Welcher Name gefällt euch?"),h("p",{class:"meta"},"Antippen, und die ganze App heisst so."),
-   h("div",{class:"chips"},NAMES.map(n=>h("button",{class:"chip","aria-pressed":String(n===S.name),onclick:()=>{S.name=n;save();const y=scrollY;home();scrollTo(0,y)}},n))),
-   field("Eigene Idee",input({value:NAMES.includes(S.name)?"":S.name,maxlength:24,placeholder:"Name eintippen",onchange:e=>{const v=e.target.value.trim();if(v){S.name=v;save();home()}}}))),
   h("p",{class:"note small"},CLOUD?"Listen bleiben auf diesem Gerät, bis du sie teilst. Geteilte Listen löscht die App 90 Tage nach dem Fest von selbst.":"Das ist ein Prototyp. Alles wird nur auf diesem Gerät gespeichert, Reservierungen wandern noch nicht zu anderen Geräten."),
-  h("button",{class:"link",onclick:()=>ask("pur","Zurücksetzen?","Alle Listen auf diesem Gerät werden gelöscht und die Beispiele kommen zurück."+(S.lists.some(l=>l.cloud)?" Achtung: Geteilte Listen kannst du danach nur noch mit dem geheimen Link bearbeiten.":""),"Alles zurücksetzen",()=>{const d=S.device;S=demo();S.device=d;save();home()})},"Alles zurücksetzen"))));bodySkin("pur")}
+  h("button",{class:"link",onclick:()=>ask("wiese","Zurücksetzen?","Alle Listen auf diesem Gerät werden gelöscht und die Beispiele kommen zurück."+(S.lists.some(l=>l.cloud)?" Achtung: Geteilte Listen kannst du danach nur noch mit dem geheimen Link bearbeiten.":""),"Alles zurücksetzen",()=>{const d=S.device;S=demo();S.device=d;save();home()})},"Alles zurücksetzen"))));bodySkin("wiese")}
 
 function listSheet(l){const isNew=!l;l=l||{occ:"geburtstag",title:"",date:"",sizes:""};
  const t=input({value:l.title,maxlength:60,placeholder:"z. B. Linas Geburtstag"}),d=input({type:"date",value:l.date}),z=input({value:l.sizes,maxlength:100,placeholder:"z. B. Kleider 146, Schuhe 37"}),
  o=h("select",{class:"in"},Object.entries(OCC).map(([k,v])=>h("option",{value:k,selected:k===l.occ},v[0])));
- sheet(isNew?"pur":l.skin,isNew?"Neue Liste":"Liste bearbeiten",h("form",{onsubmit:e=>{e.preventDefault();const title=t.value.trim();if(!title){t.focus();return toast("Gib der Liste einen Namen.")}
+ sheet(isNew?"wiese":l.skin,isNew?"Neue Liste":"Liste bearbeiten",h("form",{onsubmit:e=>{e.preventDefault();const title=t.value.trim();if(!title){t.focus();return toast("Gib der Liste einen Namen.")}
   Object.assign(l,{title,date:d.value,sizes:z.value.trim(),occ:o.value});if(isNew){l.id=uid();l.skin=OCC[l.occ][1];l.wishes=[];S.lists.push(l)}save(l);closeSheet();isNew?go("#/liste/"+l.id):route()}},
   field("Name der Liste",t),field("Anlass",o),field("Datum",d),field("Grössen (freiwillig)",z),h("div",{class:"stack"},h("button",{class:"btn wide"},isNew?"Liste anlegen":"Speichern"),
   isNew?null:h("button",{class:"link",type:"button",onclick:()=>ask(l.skin,"Liste löschen?",`«${l.title}» wird mit allen Wünschen gelöscht.${l.cloud?" Auch der verschickte Link funktioniert dann nicht mehr.":""}`,"Liste löschen",async()=>{if(l.cloud&&CLOUD)try{await rpc("wl_delete",{p_edit:l.cloud.edit})}catch(e){return toast(e.message)}S.lists=S.lists.filter(x=>x!==l);delete S.res[l.id];save();go("#/")})},"Liste löschen"))))}
@@ -196,6 +193,11 @@ async function thanks(l){if(CLOUD&&l.cloud){let g;try{g=await rpc("wl_thanks",{p
  const r=S.res[l.id]||{},rows=l.wishes.filter(w=>r[w.id]);
  sheet(l.skin,"Danke-Liste",rows.length?rows.map(w=>{const x=r[w.id],who=x.full||x.parts.map(p=>`${p.name} (${money(p.amt,w.cur)})`).join(", ");return h("label",{class:"check"},h("input",{type:"checkbox",checked:x.thx,onchange:e=>{x.thx=e.target.checked;save()}}),h("span",{},h("b",{},w.title),h("br"),`${who}, bedankt`))}):h("p",{class:"msg"},"Noch hat niemand etwas reserviert. Probier es über «Teilen» und «So sieht es Oma» aus."))}
 
+/* Beim Schenken fliegen Schirmchen davon */
+function fly(skin){if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;const c=skin==="wiese"?"#2c7a34":getComputedStyle(document.querySelector(".screen")).getPropertyValue("--accent");
+ for(let i=0;i<11;i++){const e=svg('<svg class="fly" viewBox="-12 -38 24 46" aria-hidden="true"><path d="M0 0V-22M0-22-9-31M0-22-5-34M0-22V-35M0-22 5-34M0-22 9-31" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/><ellipse cy="2" rx="2" ry="4.500" fill="currentColor"/></svg>');
+  e.style.cssText=`left:${8+Math.random()*80}vw;top:${70+Math.random()*28}vh;--c:${c};--dx:${Math.random()*50-10}vw;--ro:${Math.random()*50-10}deg;animation-delay:${i*.09}s;opacity:0`;document.body.append(e);setTimeout(()=>e.remove(),3900)}}
+
 /* ---------- Gästeansicht ---------- */
 /* Stand aus der Datenbank in dieselbe Form bringen wie die lokalen Reservierungen */
 const fromCloud=g=>{const R={};for(const k in g||{}){const x=g[k];R[k]=x.full?{full:"x",me:x.me}:{parts:[{amt:Number(x.sum),me:x.me}],org:x.org?{name:x.orgName||"Jemand",pay:x.pay||""}:null}}return R};
@@ -213,17 +215,17 @@ function guestView(l,own){document.title=l.title;const cloudOwn=own&&l.cloud&&CL
  document.getElementById("app").replaceChildren(h("main",{class:"screen","data-skin":l.skin},head(l,[own?ibtn("back","Zurück zur eigenen Ansicht",()=>go("#/liste/"+l.id)):h("span"),h("span")],days(l.date)||OCC[l.occ][0]),
   h("div",{class:"wrap"},h("p",{class:"intro"},"Such dir etwas aus. Die Reservierung bleibt geheim, andere Schenkende sehen nur, was schon vergeben ist."),l.sizes?h("p",{class:"sizes"},h("b",{},"Grössen"),l.sizes):null,
   h("ul",{class:"wishes"},l.wishes.map(item)),live(l)?null:h("p",{class:"note small"},cloudOwn?"Vorschau: Ob schon etwas reserviert ist, bleibt für dich geheim.":"Prototyp: Reservierungen bleiben vorerst auf diesem Gerät."),own?null:h("button",{class:"link",onclick:()=>go("#/")},"Eigene Wunschliste anlegen"))));bodySkin(l.skin)}
-async function send(l,form,args,ok){const b=form.querySelector("button.btn.wide");if(b.disabled)return;b.disabled=true;S.myName=args.p_name;store();try{await rpc("wl_give",{p_id:l.id,p_device:device(),...args});closeSheet();await refresh(l,true);toast(ok)}catch(e){b.disabled=false;toast(e.message);if(e.code){closeSheet();refresh(l,true);toast(e.message)}}}
+async function send(l,form,args,ok){const b=form.querySelector("button.btn.wide");if(b.disabled)return;b.disabled=true;S.myName=args.p_name;store();try{await rpc("wl_give",{p_id:l.id,p_device:device(),...args});closeSheet();await refresh(l,true);toast(ok);fly(l.skin)}catch(e){b.disabled=false;toast(e.message);if(e.code){closeSheet();refresh(l,true);toast(e.message)}}}
 let liveSig="";
 async function refresh(l,force){try{const r=await rpc("wl_get",{p_id:l.id,p_device:device()}),sig=JSON.stringify(r);if(guest!==l||!location.hash.startsWith("#/l/"))return;if(sig===liveSig&&!force)return;if(!force&&document.querySelector(".sheet"))return;liveSig=sig;Object.assign(l,clean(r.data));l.R=fromCloud(r.gifts);const y=scrollY;guestView(l,false);scrollTo(0,y)}catch(e){if(e.code==="WL_NONE"&&guest===l){guest=null;closeSheet();home();toast(e.message)}else if(force)toast(e.message)}}
 setInterval(()=>{if(!document.hidden&&guest?.live)refresh(guest)},20000);
 addEventListener("visibilitychange",()=>{if(!document.hidden&&guest?.live)refresh(guest)});
-function giveSheet(l,w,R){const n=input({value:S.myName||"",maxlength:40,placeholder:"z. B. Oma Ruth",autocomplete:"given-name"});sheet(l.skin,w.title,h("form",{onsubmit:e=>{e.preventDefault();const name=n.value.trim();if(!name){n.focus();return toast("Trag deinen Namen ein.")}if(live(l))return send(l,e.target,{p_wish:w.id,p_name:name},"Reserviert");R[w.id]={full:name,me:true};save();closeSheet();route();toast("Reserviert")}},
+function giveSheet(l,w,R){const n=input({value:S.myName||"",maxlength:40,placeholder:"z. B. Oma Ruth",autocomplete:"given-name"});sheet(l.skin,w.title,h("form",{onsubmit:e=>{e.preventDefault();const name=n.value.trim();if(!name){n.focus();return toast("Trag deinen Namen ein.")}if(live(l))return send(l,e.target,{p_wish:w.id,p_name:name},"Reserviert");R[w.id]={full:name,me:true};save();closeSheet();route();toast("Reserviert");fly(l.skin)}},
   h("p",{class:"meta"},"Dein Name erscheint erst nach dem Fest auf der Danke-Liste."),field("Dein Name",n),h("button",{class:"btn wide"},"Das schenke ich")))}
 function poolSheet(l,w,R){const x=R[w.id],sum=(x?.parts||[]).reduce((a,p)=>a+p.amt,0),rest=w.price?Math.round((w.price-sum)*100)/100:null;
  const n=input({value:S.myName||"",maxlength:40,placeholder:"z. B. Tante Eva",autocomplete:"given-name"}),a=input({inputmode:"decimal",placeholder:rest?"höchstens "+rest:"40"}),o=h("input",{type:"checkbox"}),p=input({maxlength:80,placeholder:"TWINT-Nummer, PayPal oder IBAN"}),pf=field("So bekommst du das Geld der anderen",p);pf.hidden=true;o.addEventListener("change",()=>pf.hidden=!o.checked);
  sheet(l.skin,w.title,h("form",{onsubmit:e=>{e.preventDefault();const name=n.value.trim(),amt=num(a.value);if(!name){n.focus();return toast("Trag deinen Namen ein.")}if(!amt||(rest&&amt>rest)){a.focus();return toast(rest?`Trag einen Betrag bis ${money(rest,w.cur)} ein.`:"Trag einen Betrag ein.")}
-   if(live(l))return send(l,e.target,{p_wish:w.id,p_name:name,p_amount:amt,p_org:o.checked,p_pay:p.value.trim()},"Du legst mit");const y=R[w.id]=R[w.id]||{parts:[]};y.parts.push({name,amt,me:true});if(o.checked)y.org={name,pay:p.value.trim()};save();closeSheet();route();toast("Du legst mit")}},
+   if(live(l))return send(l,e.target,{p_wish:w.id,p_name:name,p_amount:amt,p_org:o.checked,p_pay:p.value.trim()},"Du legst mit");const y=R[w.id]=R[w.id]||{parts:[]};y.parts.push({name,amt,me:true});if(o.checked)y.org={name,pay:p.value.trim()};save();closeSheet();route();toast("Du legst mit");fly(l.skin)}},
   field("Dein Name",n),field(`Dein Beitrag in ${w.cur}`,a),h("div",{class:"chips"},[10,20,40,50].filter(q=>!rest||q<=rest).map(q=>h("button",{class:"chip",type:"button",onclick:()=>a.value=q},money(q,w.cur)))),
   x?.org?h("p",{class:"msg"},`${x.org.name} organisiert den Kauf.`):[h("label",{class:"check"},o,h("span",{},"Ich organisiere den Kauf")),pf],h("p",{class:"small meta"},"Geld fliesst direkt untereinander, nie über die App. Zahlungsangaben sehen nur Leute, die mitlegen."),h("button",{class:"btn wide",style:"margin-top:12px"},"Ich lege mit")))}
 
@@ -233,7 +235,7 @@ let lastHash=null;
 async function route(){const p=location.hash.split("/"),mine=S.lists.find(l=>l.id===p[2]),same=lastHash===location.hash,y=scrollY;lastHash=location.hash;
  if(p[1]==="liste"&&mine){owner(mine);if(CLOUD&&mine.cloud&&!mine.dirty&&!same)rpc("wl_owner",{p_edit:mine.cloud.edit}).then(r=>{if(!r||mine.dirty||document.querySelector(".sheet"))return;const c=clean(r.data);if(JSON.stringify(pack({...mine,...c}))!==JSON.stringify(pack(mine))){Object.assign(mine,c);store();if(location.hash==="#/liste/"+mine.id)owner(mine)}}).catch(()=>{})}else if(p[1]==="gast"&&mine)guestView(mine,true);
  else if(p[1]==="l"&&CLOUD){const mineC=S.lists.find(l=>l.cloud?.id===p[2]);if(mineC)return go("#/gast/"+mineC.id);
-  if(guest?.id!==p[2]){document.getElementById("app").replaceChildren(h("main",{class:"screen home","data-skin":"pur"},h("div",{class:"wrap"},h("p",{class:"empty"},"Liste wird geladen …"))));guest={id:p[2],live:true};const g=guest;
+  if(guest?.id!==p[2]){document.getElementById("app").replaceChildren(h("main",{class:"screen","data-skin":"wiese"},h("div",{class:"wrap"},h("p",{class:"empty"},"Liste wird geladen …"))));guest={id:p[2],live:true};const g=guest;
    try{const r=await rpc("wl_get",{p_id:p[2],p_device:device()});if(guest!==g)return;Object.assign(g,clean(r.data));g.R=fromCloud(r.gifts);liveSig=JSON.stringify(r)}catch(e){guest=null;home();return toast(e.message)}}
   else refresh(guest);guestView(guest,false)}
  else if(p[1]==="e"&&CLOUD){try{const r=await rpc("wl_owner",{p_edit:p[2]});if(!r)throw new Error(ERR.WL_NONE);let l=S.lists.find(x=>x.cloud?.id===r.id);const c=clean(r.data);if(!l){l={id:uid(),cloud:{id:r.id,edit:p[2]}};S.lists.push(l);Object.assign(l,c)}else if(!l.dirty)Object.assign(l,c);store();history.replaceState(null,"","#/liste/"+l.id);return route()}catch(e){history.replaceState(null,"","#/");home();toast(e.message)}}
@@ -243,4 +245,4 @@ addEventListener("hashchange",()=>{closeSheet();route()});
 pushAll();
 route().then(()=>{ // Android: Link kommt über das Teilen-Menü
  const q=new URLSearchParams(location.search),shared=[q.get("title"),q.get("text"),q.get("url")].filter((x,i,a)=>x&&a.indexOf(x)===i).join(" "),u=(q.get("url")||findUrl(q.get("text"))||findUrl(q.get("title")));if(!safeUrl(u))return;history.replaceState(null,"",location.pathname+location.hash);
- sheet("pur","Auf welche Liste?",h("div",{class:"stack"},S.lists.map(l=>btn(l.title,()=>{closeSheet();location.hash="#/liste/"+l.id;setTimeout(()=>{wishSheet(l,null,shared);[...document.querySelectorAll(".sheet .btn")].find(b=>b.textContent==="Link einlesen")?.click()},60)},"sec wide"))))});
+ sheet("wiese","Auf welche Liste?",h("div",{class:"stack"},S.lists.map(l=>btn(l.title,()=>{closeSheet();location.hash="#/liste/"+l.id;setTimeout(()=>{wishSheet(l,null,shared);[...document.querySelectorAll(".sheet .btn")].find(b=>b.textContent==="Link einlesen")?.click()},60)},"sec wide"))))});
